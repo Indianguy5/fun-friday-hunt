@@ -79,9 +79,10 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
   }, [supabase, user, loadAll]);
 
   // --- auto-register the signed-in user during the registration phase ---
+  // (the host is never registered - they run the show from /admin)
   const me = user ? players.find((p) => p.id === user.id) : undefined;
   useEffect(() => {
-    if (!user || !game || me || registering.current) return;
+    if (!user || !game || me || registering.current || isAdmin) return;
     if (game.status !== "registration") return;
     registering.current = true;
     supabase
@@ -100,7 +101,7 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
         // 23505 = already registered (double-tab race) - that's fine
         if (!error || error.code === "23505") loadAll();
       });
-  }, [user, game, me, supabase, loadAll]);
+  }, [user, game, me, isAdmin, supabase, loadAll]);
 
   const signIn = () =>
     supabase.auth.signInWithOAuth({
@@ -166,9 +167,9 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
       }
     >
       {game.status === "registration" ? (
-        <Lobby me={me} count={players.length} />
+        <Lobby me={me} count={players.length} isAdmin={isAdmin} />
       ) : (
-        <ActiveGame me={me} players={players} teams={teams} />
+        <ActiveGame me={me} players={players} teams={teams} isAdmin={isAdmin} />
       )}
     </Shell>
   );
@@ -176,17 +177,30 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
 
 // ================= Lobby =================
 
-function Lobby({ me, count }: { me?: Player; count: number }) {
+function Lobby({
+  me,
+  count,
+  isAdmin,
+}: {
+  me?: Player;
+  count: number;
+  isAdmin: boolean;
+}) {
   return (
     <div className="text-center py-12 space-y-8">
       <div>
-        <div className="text-6xl mb-4">🎟️</div>
+        <div className="text-6xl mb-4">{isAdmin ? "🎤" : "🎟️"}</div>
         <h2 className="text-2xl font-bold">
-          {me ? `You're in, ${me.name.split(" ")[0]}!` : "Registering you…"}
+          {isAdmin
+            ? "You're the host!"
+            : me
+            ? `You're in, ${me.name.split(" ")[0]}!`
+            : "Registering you…"}
         </h2>
         <p className="text-slate-400 mt-2">
-          Hang tight — the host will start the hunt soon. Teams are drawn
-          randomly, so get ready to meet some new people!
+          {isAdmin
+            ? "You won't be drawn into a team — run the show from the Admin panel."
+            : "Hang tight — the host will start the hunt soon. Teams are drawn randomly, so get ready to meet some new people!"}
         </p>
       </div>
       <div className="inline-block bg-slate-900/70 border border-slate-800 rounded-2xl px-10 py-6">
@@ -208,19 +222,32 @@ function ActiveGame({
   me,
   players,
   teams,
+  isAdmin,
 }: {
   me?: Player;
   players: Player[];
   teams: Team[];
+  isAdmin: boolean;
 }) {
   if (!me || me.team_id == null) {
     return (
       <div className="text-center py-16 space-y-3">
-        <div className="text-5xl">😅</div>
-        <h2 className="text-xl font-bold">The hunt already started</h2>
+        <div className="text-5xl">{isAdmin ? "🎤" : "😅"}</div>
+        <h2 className="text-xl font-bold">
+          {isAdmin ? "The hunt is live!" : "The hunt already started"}
+        </h2>
         <p className="text-slate-400">
-          You weren&apos;t registered when teams were drawn. Find the host —
-          they can slot you in as a helper!
+          {isAdmin ? (
+            <>
+              You&apos;re the host — follow every team live on the{" "}
+              <a href="/admin" className="text-violet-300 hover:underline">
+                Admin panel
+              </a>
+              .
+            </>
+          ) : (
+            "You weren't registered when teams were drawn. Find the host — they can slot you in as a helper!"
+          )}
         </p>
       </div>
     );
@@ -255,6 +282,9 @@ function ActiveGame({
             Team {team.id}
           </div>
           <h2 className="text-2xl font-black">{team.name}</h2>
+          <div className="text-xs text-slate-500 mt-0.5">
+            Route starts at station {team.start_offset + 1}
+          </div>
         </div>
         <div className="text-right">
           <div className="text-3xl font-black text-violet-400">
@@ -323,10 +353,19 @@ function ActiveGame({
       <div>
         <h3 className="text-sm uppercase tracking-widest text-slate-400 mb-3">
           Relay blueprint
+          {roster.length === 1 && (
+            <span className="normal-case tracking-normal text-slate-500">
+              {" "}
+              — solo squad, every turn is yours 💪
+            </span>
+          )}
         </h3>
         <ol className="space-y-1.5">
           {Array.from({ length: TASK_COUNT }, (_, slot) => {
+            const solo = roster.length === 1;
             const p = roster[slot % roster.length];
+            const helperP =
+              slot > 0 && !solo ? roster[(slot - 1) % roster.length] : null;
             const station = stationForSlot(team.start_offset, slot);
             const done = slot < team.progress;
             const isCurrent = !turn.finished && slot === team.progress;
@@ -347,15 +386,24 @@ function ActiveGame({
                 <span className="font-mono text-xs text-slate-500 w-20">
                   Station {station}
                 </span>
-                <span className={`flex-1 ${p?.id && isCurrent ? "font-bold" : ""}`}>
-                  {p?.name ?? "—"}
-                  {p && roster.length < TASK_COUNT && (
-                    <span className="text-slate-500"> (#{(slot % roster.length) + 1})</span>
-                  )}
+                <span className={`flex-1 ${isCurrent ? "font-bold" : ""}`}>
+                  {solo
+                    ? isCurrent
+                      ? "Your turn"
+                      : ""
+                    : (
+                        <>
+                          {p?.name ?? "—"}
+                          <span className="text-slate-500">
+                            {" "}
+                            (#{(slot % roster.length) + 1})
+                          </span>
+                        </>
+                      )}
                 </span>
-                {slot > 0 && !done && (
+                {helperP && helperP.id !== p?.id && !done && (
                   <span className="text-xs text-slate-500 hidden sm:inline">
-                    + {roster[(slot - 1) % roster.length]?.name.split(" ")[0]}
+                    + {helperP.name.split(" ")[0]}
                   </span>
                 )}
               </li>
@@ -466,9 +514,9 @@ function MyTurnPanel({ isHelper }: { isHelper: boolean }) {
         <div className="text-lg font-semibold">📍 {info?.locationHint}</div>
       </div>
       <p className="text-sm text-slate-300">
-        1️⃣ Find the station and <b>scan its QR code</b> with your phone camera
-        to reveal the task. 2️⃣ Do the task with your partner. 3️⃣ Enter the
-        secret code from the station below.
+        1️⃣ Find the station and <b>scan its QR code</b> — any phone works, no
+        sign-in needed. It shows your task and a completion code. 2️⃣ Do the
+        task with your partner. 3️⃣ Type the completion code below.
       </p>
       <form onSubmit={submitCode} className="flex gap-2">
         <input

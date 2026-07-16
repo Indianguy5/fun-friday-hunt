@@ -3,28 +3,28 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-// Shown after a valid QR scan: the revealed task + secret-code entry.
+// Shown after scanning a station QR: the task, the completion code, and -
+// if this device is signed in as the player whose turn it is - a one-tap
+// complete button.
 export default function ScanClient({
   station,
   title,
   description,
-  teamName,
-  isHelper,
+  code,
+  canSubmit,
 }: {
   station: number;
   title: string;
   description: string;
-  teamName: string;
-  isHelper: boolean;
+  code: string;
+  canSubmit: boolean;
 }) {
   const router = useRouter();
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const submit = async () => {
     setBusy(true);
     setError(null);
     try {
@@ -34,7 +34,7 @@ export default function ScanClient({
         body: JSON.stringify({ code }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Wrong code");
+      if (!res.ok) throw new Error(data.error ?? "Could not complete");
       setDone(true);
       setTimeout(() => router.push("/"), 1800);
     } catch (err) {
@@ -58,8 +58,7 @@ export default function ScanClient({
     <main className="max-w-md mx-auto px-4 py-10 space-y-6">
       <div className="text-center">
         <div className="text-xs uppercase tracking-widest text-violet-400">
-          {teamName} · Station {station}
-          {isHelper && " · you're the helper 🤝"}
+          Station {station}
         </div>
         <h1 className="text-3xl font-black mt-1">{title}</h1>
       </div>
@@ -71,29 +70,33 @@ export default function ScanClient({
         <p className="text-lg leading-relaxed">{description}</p>
       </div>
 
-      <form onSubmit={submit} className="space-y-2">
-        <label className="text-sm text-slate-400">
-          Done? Enter the secret code from the station volunteer:
-        </label>
-        <div className="flex gap-2">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Secret code"
-            className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 font-mono uppercase tracking-widest placeholder:normal-case placeholder:tracking-normal focus:outline-none focus:border-violet-400"
-            autoCapitalize="characters"
-            autoComplete="off"
-          />
-          <button
-            type="submit"
-            disabled={busy || !code.trim()}
-            className="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-bold px-6 rounded-xl"
-          >
-            {busy ? "…" : "Done ✓"}
-          </button>
+      <div className="bg-emerald-500/10 border border-emerald-500/40 rounded-2xl p-6 text-center">
+        <div className="text-xs uppercase tracking-widest text-emerald-300 mb-2">
+          Completion code
         </div>
-        {error && <p className="text-red-400 text-sm">{error}</p>}
-      </form>
+        <div className="text-4xl font-black font-mono tracking-widest text-emerald-200">
+          {code}
+        </div>
+      </div>
+
+      {canSubmit ? (
+        <div className="space-y-2">
+          <button
+            onClick={submit}
+            disabled={busy}
+            className="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-white font-bold py-3.5 rounded-xl text-lg"
+          >
+            {busy ? "…" : "✓ We did it — complete this task"}
+          </button>
+          {error && <p className="text-red-400 text-sm text-center">{error}</p>}
+        </div>
+      ) : (
+        <p className="text-sm text-slate-400 text-center">
+          Do the task first 😄 then whoever&apos;s turn it is types this code
+          into the game on their signed-in device (phone or laptop) to pass
+          the turn.
+        </p>
+      )}
     </main>
   );
 }

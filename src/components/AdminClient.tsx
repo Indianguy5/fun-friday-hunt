@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { teamSizes, TASK_COUNT } from "@/lib/game";
+import { teamSizes, stationForSlot, TASK_COUNT } from "@/lib/game";
 import type { GameState, Player, Task, Team } from "@/lib/types";
 
 export default function AdminClient() {
@@ -176,7 +176,14 @@ export default function AdminClient() {
                     {t.finished_at ? "🏁 " : ""}
                     {t.id}. {t.name}
                   </span>
-                  <span className="text-slate-400">{t.progress}/{TASK_COUNT}</span>
+                  <span className="text-slate-400">
+                    {!t.finished_at && (
+                      <span className="text-violet-300">
+                        at st. {stationForSlot(t.start_offset, t.progress)} ·{" "}
+                      </span>
+                    )}
+                    {t.progress}/{TASK_COUNT}
+                  </span>
                 </div>
                 <div className="h-2 bg-slate-800 rounded-full overflow-hidden">
                   <div

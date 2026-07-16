@@ -64,13 +64,23 @@ export function getTurnInfo(
       nextIdx: null,
     };
   }
+  const currentIdx = progress % teamSize;
+  // On tiny teams the "previous" or "next" player can be the current one -
+  // suppress those so the UI doesn't say "helped by YOU" on your own turn.
+  let helperIdx: number | null =
+    progress === 0 ? null : (progress - 1) % teamSize;
+  if (helperIdx === currentIdx) helperIdx = null;
+  let nextIdx: number | null =
+    progress + 1 >= TASK_COUNT ? null : (progress + 1) % teamSize;
+  if (nextIdx === currentIdx) nextIdx = null;
+
   return {
     finished: false,
     slot: progress,
     taskNumber: stationForSlot(startOffset, progress),
-    currentIdx: progress % teamSize,
-    helperIdx: progress === 0 ? null : (progress - 1) % teamSize,
-    nextIdx: progress + 1 >= TASK_COUNT ? null : (progress + 1) % teamSize,
+    currentIdx,
+    helperIdx,
+    nextIdx,
   };
 }
 

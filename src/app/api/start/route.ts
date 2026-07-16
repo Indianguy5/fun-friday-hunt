@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/admin-server";
-import { teamSizes, TASK_COUNT, TEAM_NAMES } from "@/lib/game";
+import { teamSizes, TASK_COUNT, TEAM_NAMES, isAdminEmail } from "@/lib/game";
 
 // Admin-only: shuffle everyone who registered, split them equally into
 // 20 teams, assign positions 1..N, and give each team its own rotation
@@ -24,10 +24,21 @@ export async function POST() {
     return NextResponse.json({ error: "Game already started" }, { status: 400 });
   }
 
-  const { data: players } = await admin.from("players").select("*");
-  if (!players || players.length < 2) {
+  const { data: allPlayers } = await admin.from("players").select("*");
+
+  // Hosts never play - drop any admin rows that slipped into registration
+  const hostRows = (allPlayers ?? []).filter((p) => isAdminEmail(p.email));
+  if (hostRows.length) {
+    await admin
+      .from("players")
+      .delete()
+      .in("id", hostRows.map((p) => p.id));
+  }
+  const players = (allPlayers ?? []).filter((p) => !isAdminEmail(p.email));
+
+  if (players.length < 2) {
     return NextResponse.json(
-      { error: "Need at least 2 registered players" },
+      { error: "Need at least 2 registered players (host doesn't count)" },
       { status: 400 }
     );
   }

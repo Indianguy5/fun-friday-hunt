@@ -10,9 +10,9 @@ interface QrTask {
   qr_token: string;
 }
 
-// Printable sheet: one page per station. Cut out and stick each at its
-// location. The small code line is for YOU/volunteers - fold it back or
-// keep it separate so players must actually do the task to get it.
+// Printable sheet: one page per station. Stick each at its location.
+// Scanning the QR (no sign-in) reveals the task + completion code, and
+// each sheet says which team starts there (team number = station number).
 export default function QrSheet({
   tasks,
   siteUrl,
@@ -26,9 +26,10 @@ export default function QrSheet({
         <h1 className="text-2xl font-black">🖨️ Station QR codes</h1>
         <p className="text-slate-400 text-sm">
           Print this page (Cmd/Ctrl+P). Each station prints on its own page.
-          The <b>secret code</b> at the bottom of each sheet is what players
-          type after doing the task — cut it off and give it to the station
-          volunteer, or hide it so players earn it.
+          Scanning a station&apos;s QR shows the task <b>and</b> its
+          completion code — no sign-in needed. Each sheet also says which
+          team starts there: <b>team number = station number</b>, so stick
+          station 1 where you want Team 1 to begin, and so on.
         </p>
         <button
           onClick={() => window.print()}
@@ -52,12 +53,16 @@ export default function QrSheet({
             <QRCode value={`${siteUrl}/scan/${t.qr_token}`} size={260} />
           </div>
           <p className="mt-6 text-lg font-semibold">
-            📱 Scan with your phone camera to reveal your task
+            📱 Scan with any phone camera — no sign-in needed
+          </p>
+          <p className="text-gray-600 mt-1">
+            It shows the task and the completion code.
           </p>
           <p className="text-gray-500 text-sm mt-1">({t.location_hint})</p>
-          <div className="mt-10 border-t-2 border-dashed border-gray-300 pt-4 text-sm text-gray-500">
-            ✂️ Volunteer strip — completion code:{" "}
-            <span className="font-mono font-bold text-black text-lg">{t.code}</span>
+          <div className="mt-8 inline-block bg-gray-100 border-2 border-gray-800 rounded-xl px-6 py-3">
+            <span className="font-black text-xl">
+              🚩 TEAM {t.number} STARTS HERE
+            </span>
           </div>
         </section>
       ))}
