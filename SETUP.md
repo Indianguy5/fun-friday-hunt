@@ -72,7 +72,7 @@ from `.env.example` with real values:
 | `NEXT_PUBLIC_SUPABASE_URL` | from step 1 |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | from step 1 |
 | `SUPABASE_SERVICE_ROLE_KEY` | from step 1 (keep secret!) |
-| `ADMIN_EMAILS` | `abadur@brightrays.com` (comma-separate to add co-hosts) |
+| `ADMIN_EMAILS` | your Google account email (comma-separate to add co-hosts) |
 | `NEXT_PUBLIC_SITE_URL` | your final Vercel URL |
 
 Redeploy after setting them.
