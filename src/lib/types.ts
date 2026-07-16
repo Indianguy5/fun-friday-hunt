@@ -16,12 +16,14 @@ export interface Team {
 
 export interface Player {
   id: string;
-  email: string;
   name: string;
-  avatar_url: string | null;
   team_id: number | null;
   position: number | null;
   created_at: string;
+  // Not fetched by the game screens (kept out of the hot query to cut
+  // egress ~70% with 200 players polling); present on server-side reads.
+  email?: string;
+  avatar_url?: string | null;
 }
 
 export interface Task {

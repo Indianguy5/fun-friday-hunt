@@ -18,7 +18,12 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
   const loadAll = useCallback(async () => {
     const [g, p, t] = await Promise.all([
       supabase.from("game_state").select("*").eq("id", 1).single(),
-      supabase.from("players").select("*").order("created_at"),
+      // Only the columns the UI needs - 200 clients re-fetch this list on
+      // every change, so the payload size matters for bandwidth quotas
+      supabase
+        .from("players")
+        .select("id,name,team_id,position,created_at")
+        .order("created_at"),
       supabase.from("teams").select("*").order("id"),
     ]);
     if (g.data) setGame(g.data as GameState);
@@ -70,7 +75,9 @@ export default function HomeClient({ isAdmin }: { isAdmin: boolean }) {
       )
       .subscribe();
 
-    const poll = setInterval(loadAll, 10000); // fallback if realtime hiccups
+    // Fallback if realtime hiccups (e.g. client 201+ past the free-tier
+    // connection cap). 30s keeps 200 clients well inside bandwidth quotas.
+    const poll = setInterval(loadAll, 30000);
     return () => {
       if (timer) clearTimeout(timer);
       clearInterval(poll);
