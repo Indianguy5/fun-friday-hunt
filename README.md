@@ -24,17 +24,19 @@ updates. Nobody installs anything.
   as the helper, so you always do a task with someone. Everyone else
   watches the live progress on their phone.
 - When it's your turn, the app shows you a big **"Enter the game"** button
-  (only you get it!). It tells you where to go. You scan the QR at the
-  station, the task gets revealed, you do it, and then type the secret code
-  the station volunteer gives you. The turn instantly passes to the next
-  person on everyone's screens.
+  (only you get it!). It tells you where to go. Scan the QR at the station
+  with any phone — no sign-in needed — and it shows the task plus a
+  completion code. Do the task, type the code into the game, and the turn
+  instantly passes to the next person on everyone's screens.
 - First team to finish all 20 tasks wins 🏆. There's a live leaderboard.
 
-## Sneaky-proof 😎
+## Sneaky-proof (mostly 😎)
 
-Players can't peek at the tasks or codes — the tasks table is completely
-locked away from the browser. A task is only revealed to the right person,
-at the right station, on their turn, and the code is checked on the server.
+The database never exposes tasks or codes to the browser — you have to
+physically walk to a station and scan its QR to see them. And a code only
+works for the team whose turn is at that exact station, checked on the
+server. (Yes, a determined team could send a runner to photograph all the
+QRs — that's what volunteers and public shaming are for.)
 
 ## Tech (for the curious)
 
